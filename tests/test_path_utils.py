@@ -4,6 +4,8 @@ import os
 from pathlib import Path
 from unittest import mock
 
+import pytest
+
 from pythonfinder.utils.path_utils import (
     ensure_path,
     exists_and_is_accessible,
@@ -146,6 +148,23 @@ def test_looks_like_python():
     assert not looks_like_python("pip-3.8")
     assert not looks_like_python("not-python")
     assert not looks_like_python("ruby")
+
+
+@pytest.mark.parametrize(
+    "name, expected",
+    [
+        ("python3", True),
+        ("python3.9", True),
+        ("python3.10", True),
+        ("python3.14", True),
+        ("pypy3.11", True),
+        ("python3.11-config", False),
+        ("python3.1x", False),
+    ],
+)
+def test_looks_like_python_version_suffix(name, expected):
+    """Test version suffixes against the real match rules, without mocking fnmatch."""
+    assert looks_like_python(name) is expected
 
 
 def test_path_is_python():
