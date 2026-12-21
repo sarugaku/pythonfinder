@@ -352,3 +352,17 @@ def test_which(simple_path_finder):
 
                     # Check that we got the correct path with .exe extension
                     assert result == Path("/usr/bin/python.exe")
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Uses shell scripts as fake interpreters")
+def test_find_python_version_prefers_cpython_with_two_digit_minor(tmp_path):
+    """A bare 3.11 must find python3.11, not only a pypy3 that is also 3.11."""
+    for name, version in (("pypy3", "3.11.16"), ("python3.11", "3.11.15")):
+        executable = tmp_path / name
+        executable.write_text(f"#!/bin/sh\necho {version}\n")
+        executable.chmod(0o755)
+
+    result = PathFinder(paths=[tmp_path]).find_python_version(3, 11)
+
+    assert result is not None
+    assert result.path.name == "python3.11"
