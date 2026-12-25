@@ -1,8 +1,11 @@
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
 from unittest import mock
+
+import pytest
 
 from pythonfinder.utils.path_utils import (
     ensure_path,
@@ -11,6 +14,7 @@ from pythonfinder.utils.path_utils import (
     is_executable,
     is_in_path,
     is_readable,
+    is_store_placeholder,
     looks_like_python,
     path_is_known_executable,
     path_is_python,
@@ -176,6 +180,46 @@ def test_path_is_python():
             "pythonfinder.utils.path_utils.looks_like_python", return_value=False
         ):
             assert not path_is_python(Path("/usr/bin/not-python"))
+
+
+@pytest.mark.parametrize(
+    "tag, program, expected",
+    [
+        (0x8000001B, "AppInstallerPythonRedirector.exe", True),
+        # A Python from the Microsoft Store
+        (0x8000001B, "python3.12.exe", False),
+        # A symbolic link
+        (0xA000000C, "AppInstallerPythonRedirector.exe", False),
+        # A normal file
+        (0, "", False),
+    ],
+)
+def test_is_store_placeholder(tag, program, expected):
+    """Test that is_store_placeholder only finds the files of the Microsoft Store."""
+    with mock.patch("pythonfinder.utils.path_utils.os") as mock_os, mock.patch(
+        "pythonfinder.utils.path_utils.stat"
+    ) as mock_stat, mock.patch(
+        "pythonfinder.utils.path_utils._read_reparse_point",
+        return_value=f"C:\\Program Files\\WindowsApps\\{program}".encode("utf-16-le"),
+    ):
+        mock_os.lstat.return_value.st_reparse_tag = tag
+        mock_stat.IO_REPARSE_TAG_APPEXECLINK = 0x8000001B
+
+        assert is_store_placeholder(Path("python.exe")) is expected
+
+
+def test_is_store_placeholder_without_mocks(tmp_path):
+    """Test is_store_placeholder with the files of the system."""
+    assert not is_store_placeholder(tmp_path / "missing")
+    assert not is_store_placeholder(sys.executable)
+
+    # Windows usually has this one, also if WindowsApps itself has a real python.exe.
+    placeholder = Path(
+        os.environ.get("LOCALAPPDATA", ""),
+        "Microsoft/WindowsApps/Microsoft.DesktopAppInstaller_8wekyb3d8bbwe/python.exe",
+    )
+    if os.path.lexists(placeholder):
+        assert is_store_placeholder(placeholder)
 
 
 def test_filter_pythons():
