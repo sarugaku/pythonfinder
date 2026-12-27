@@ -1,3 +1,14 @@
+3.0.5 (2026-12-26)
+==================
+
+Bug Fixes
+---------
+
+- Don't start the ``python.exe`` and ``python3.exe`` of Windows that only lead to the Microsoft Store.
+  If several programs searched for Python at the same time, Windows could hang when it started them, and the search never ended.
+- Match executables with a two-digit minor version, such as ``python3.11``, when searching ``PATH``.
+  Previously only ``python3.0`` to ``python3.9`` matched, so searching for 3.11 could return a ``pypy3`` that reports 3.11 instead.
+
 3.0.4 (2026-06-09)
 ==================
 
