@@ -9,7 +9,7 @@ on:
 jobs:
   build:
     name: pythonfinder PyPI Upload
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       CI: "1"
 
