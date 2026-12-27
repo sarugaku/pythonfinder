@@ -48,6 +48,17 @@ def test_get_python_version():
             get_python_version("/usr/bin/python")
 
 
+def test_get_python_version_store_placeholder():
+    """Test that get_python_version doesn't start a placeholder of the Microsoft Store."""
+    with mock.patch(
+        "pythonfinder.utils.version_utils.is_store_placeholder", return_value=True
+    ), mock.patch("subprocess.Popen") as popen:
+        with pytest.raises(InvalidPythonVersion):
+            get_python_version("python.exe")
+
+    popen.assert_not_called()
+
+
 def test_parse_python_version():
     """Test that parse_python_version correctly parses Python version strings."""
     # Test standard version
